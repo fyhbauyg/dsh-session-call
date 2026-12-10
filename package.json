@@ -1,0 +1,67 @@
+{
+  "name": "dsh-session-call",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cross-session call channel for DeepSeek Harness: one session dials another, the callee is woken by a real signal (not a shared file), and both sides exchange ordered in-call messages.",
+  "type": "module",
+  "license": "MIT",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./typert": "./lib/typert.host.js"
+  },
+  "scripts": {
+    "test": "node test/smoke.mjs && node test/call-lifecycle.mjs",
+    "test:smoke": "node test/smoke.mjs",
+    "test:lifecycle": "node test/call-lifecycle.mjs",
+    "check": "node --check index.js && node --check client.js && node --check lib/hub.js && node --check lib/protocol.js && node --check lib/service.js && node --check lib/tools.js"
+  },
+  "files": [
+    "README.md",
+    "DESIGN.md",
+    "LICENSE",
+    "client.js",
+    "cordis.patch.yml",
+    "index.js",
+    "lib",
+    "test"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "^3.19.0",
+    "zod": "^4.4.3"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.1",
+    "@deepseek-ai/dsh-llm": "*",
+    "react": "^18.2.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "multi-agent",
+    "inter-agent",
+    "session",
+    "agent-communication",
+    "steer"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fyhbauyg/dsh-session-call.git"
+  },
+  "homepage": "https://github.com/fyhbauyg/dsh-session-call#readme",
+  "bugs": {
+    "url": "https://github.com/fyhbauyg/dsh-session-call/issues"
+  },
+  "author": "fyhbauyg"
+}
