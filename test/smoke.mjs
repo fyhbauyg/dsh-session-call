@@ -132,8 +132,11 @@ for (const [name, required] of expected) {
 
 identity = "session-A";
 await tools.find((tool) => tool.name === "call_dial").execute({ to: "session-B", offer: "hi" }, {});
-suite.deepEqual(calls.at(-1), ["dial", { from: "session-A", to: "session-B", offer: "hi" }],
+suite.deepEqual(calls.at(-1), ["dial", { from: "session-A", to: "session-B", offer: "hi", allowBlank: false }],
   "call_dial forwards the runtime identity, not an argument");
+// A never-used session is refused unless the caller opts in.
+await tools.find((tool) => tool.name === "call_dial").execute({ to: "session-B", allowBlank: true }, {});
+suite.equal(calls.at(-1)[1].allowBlank, true, "call_dial passes allowBlank through");
 await tools.find((tool) => tool.name === "call_answer").execute({ callId: "call-1", decision: "accept" }, {});
 suite.deepEqual(calls.at(-1), ["answer", { from: "session-A", callId: "call-1", decision: "accept", reason: undefined }],
   "call_answer forwards the runtime identity");
@@ -316,7 +319,8 @@ const resolveTransport = async (ctx) => {
   internals.mountTransport(ctx, (value) => {
     resolved = value;
   });
-  for (let attempt = 0; attempt < 20 && resolved === undefined; attempt += 1) {
+  // The transport retries ~8x15 ms before reporting "no face", so wait past it.
+  for (let attempt = 0; attempt < 60 && resolved === undefined; attempt += 1) {
     await new Promise((resolve) => setTimeout(resolve, 5));
   }
   return resolved;

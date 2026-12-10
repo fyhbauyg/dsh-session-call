@@ -45,6 +45,9 @@ const DIRECTORY = [
   { sessionId: A, title: "客服前台", running: true },
   { sessionId: B, title: "值班工程师", running: false },
   { sessionId: "session-C", title: "归档会话", running: false },
+  // Never used: no history, no title. Dialing it makes the Host create an agent,
+  // so the conversation would silently become a brand-new session.
+  { sessionId: "session-blank", blank: true, running: false },
 ];
 
 /**
@@ -249,9 +252,17 @@ console.log("\naddressing and eligibility");
   await suite.throwsCode(() => h.hub.dial({ from: A, to: A }), "CALL_TARGET_SELF", "calling yourself is refused");
   await suite.throwsCode(() => h.hub.dial({ from: A, to: "session-C" }), "CALL_TARGET_ARCHIVED",
     "an archived target is refused before signaling (§1.3 boundary 3)");
+  // Dialing a never-used session would make the Host create an agent for it, so
+  // the "call" would silently become a brand-new session (observed live).
+  await suite.throwsCode(() => h.hub.dial({ from: A, to: "session-blank" }), "CALL_TARGET_BLANK",
+    "a never-used session is refused instead of being materialised");
   suite.equal(h.storage.rows.size, 0, "a refused dial leaves no record");
   suite.equal(h.clock.pending(), 0, "a refused dial arms no timer");
   suite.equal(h.deliver.log.length, 0, "a refused dial sends no signal");
+
+  // The opt-in is the caller taking responsibility for creating a session.
+  const blankCall = await h.hub.dial({ from: A, to: "session-blank", allowBlank: true });
+  suite.equal(blankCall.state, "ringing", "allowBlank:true is the explicit opt-in");
 }
 
 console.log("\n对方不可主动唤醒 (model plane unreachable) — boundary 2 compensation");
