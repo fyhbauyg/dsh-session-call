@@ -8,3 +8,7 @@ Thumbs.db
 *.bak
 *.bak-*
 dist/
+
+# Internal verification transcripts (machine-specific, not user-facing).
+VERIFY.md
+VERIFY-ROUND2.md
