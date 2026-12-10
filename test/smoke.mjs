@@ -458,12 +458,31 @@ console.log("\ntypert manifest (runtime validator)");
   // Install safety: dsh-typert-loader aggregates face failures across every
   // discovered package, so an invalid face here would take the whole typert lane
   // down with it. Assert with the runtime's own checker when it is reachable.
-  const APP = "file:///C:/Users/congge/AppData/Local/Programs/DeepSeek Harness/resources/app/dsh/node_modules/@deepseek-ai";
+  // Resolve the runtime checker without hard-coding one machine's layout:
+  // a profile install (node_modules beside this package) or an explicit
+  // DSH_APP_DIR wins, and otherwise the check is skipped rather than failed —
+  // the manifest is still exercised by `npx --package dsh` runs in CI.
   let validateTypertManifest;
-  try {
-    ({ validateTypertManifest } = await import(`${APP}/dsh-typert-loader/lib/index.js`));
-  } catch (error) {
-    console.log(`  skip typert-loader unavailable in this workspace: ${String(error?.code ?? error)}`);
+  const { pathToFileURL } = await import("node:url");
+  const candidates = [];
+  if (process.env.DSH_APP_DIR) {
+    // A filesystem path must become a file: URL before import() will take it.
+    const absolute = process.env.DSH_APP_DIR
+      + "/node_modules/@deepseek-ai/dsh-typert-loader/lib/index.js";
+    candidates.push(pathToFileURL(absolute).href);
+  }
+  // A profile install resolves as a bare specifier; a bare workspace does not.
+  candidates.push("@deepseek-ai/dsh-typert-loader/lib/index.js");
+  for (const candidate of candidates) {
+    try {
+      ({ validateTypertManifest } = await import(candidate));
+      break;
+    } catch {
+      /* try the next candidate */
+    }
+  }
+  if (typeof validateTypertManifest !== "function") {
+    console.log("  skip: dsh-typert-loader not resolvable from this workspace");
   }
   if (typeof validateTypertManifest !== "function") {
     suite.ok(true, "manifest validation skipped (dsh-typert-loader not resolvable here)");
