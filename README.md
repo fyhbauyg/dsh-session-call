@@ -236,3 +236,23 @@ node test/call-lifecycle.mjs  # 状态机全路径 + 边界 + 无残留
 
 > 注：`wakePolicy` 是**部署级**的（一个 Host 一个策略，和 `notifyMode` 一样）。
 > 逐会话的免打扰需要自己的存储，刻意没有隐含实现。
+
+## 12. 版本记录
+
+### 0.2.0 — 拨号可信、不再误建会话
+
+三处缺陷都来自真实使用（给多个会话群发同一句话）：
+
+| 问题 | 现象 | 修法 |
+|---|---|---|
+| 空会话被"拨活" | 对一个从未使用过的会话 `call_dial`，Host 会为它 `resolveAgent()` 建出 agent，于是这通"电话"在界面上表现为**新生成了一个会话**，还开始执行毫无意义的任务 | `dial` 预检 `blank: true` → `CALL_TARGET_BLANK`；确需创建时显式传 `allowBlank: true`（`service.dial` 同步透传） |
+| 拨号无投递证据 | `state: "ringing"` 只说明**发起成功**，不说明对方看到。要等 120 秒超时变成 `missed` 才知道没送到 | 返回 `delivery: {model: "inbox"|"none", client: boolean}` |
+| 拨前不知能否送达 | 只能看到 `agentAvailable`，无法回答"我这通电话会不会落地" | 每会话新增 `reachable` / `clientLive`，`counts` 新增 `reachable` |
+
+用法变化：**群发前先看 `call_status().counts.reachable`，只对 `reachable: true` 的会话拨号。** 分子里没有活 agent 又没有客户端页面的会话，拨了只会白等 120 秒。
+
+### 0.1.0 — 首个可用版本
+
+模型平面 7 个 tool 完成并实测：`call_sessions` / `call_status` / `call_dial` / `call_answer` / `call_send` / `call_list` / `call_hangup`，
+含 `steer` 插话、`wakePolicy` 接收方把关、quiet 合并通知、忙碌振铃续期、崩溃恢复。
+人侧 GUI 振铃横幅未验证可用、默认不加载（见 §4）。

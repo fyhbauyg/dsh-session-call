@@ -1,6 +1,6 @@
 {
   "name": "dsh-session-call",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Cross-session call channel for DeepSeek Harness: one session dials another, the callee is woken by a real signal (not a shared file), and both sides exchange ordered in-call messages.",
   "type": "module",
